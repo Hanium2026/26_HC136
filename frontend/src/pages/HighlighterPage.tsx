@@ -1,3 +1,18 @@
+/**
+ * ⚠️ 데모 모드 (2026-09 시연 영상용)
+ *
+ * 실제 백엔드(/api/ask, /api/search, /api/policies/upload) + react-pdf 파이프라인은
+ * 아래 "실전 연동 버전" 블록에 통째로 주석 처리해 두었다. 지금 활성화된 코드는
+ * frontend/src/lib/highlighterDemo.ts 의 하드코딩 데이터로만 동작하며 백엔드/PDF/LLM
+ * 키가 전혀 필요 없다.
+ *
+ * 복구 방법: 아래 "실전 연동 버전" 블록의 주석(/* ... *\/)을 풀고, 그 아래 "데모 버전"
+ * 블록 전체(활성 코드)를 지운 뒤 export default 를 실전 버전 함수로 바꾸면 된다.
+ * 자세한 배경은 프로젝트 루트 README.md 의 "데모 모드 안내" 참고.
+ */
+
+/* ============================== 실전 연동 버전 (현재 비활성) ==============================
+
 import { useEffect, useMemo, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
@@ -123,7 +138,6 @@ export default function HighlighterPage() {
         )}
       </div>
 
-      {/* 보험 선택 + 업로드 */}
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-slate-500">보험 선택</span>
@@ -168,7 +182,6 @@ export default function HighlighterPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[640px_1fr]">
-        {/* 좌: 약관 원문 */}
         <div className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-semibold text-slate-700">약관 원문 (하이라이트)</p>
@@ -228,7 +241,6 @@ export default function HighlighterPage() {
           )}
         </div>
 
-        {/* 우: AI 요약 */}
         <div className="space-y-3">
           <p className="text-sm font-semibold text-slate-700">AI 요약 (내 상황 기준)</p>
 
@@ -249,6 +261,258 @@ export default function HighlighterPage() {
           )}
 
           {!loading && !askResult && !searchResult && (
+            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-400">
+              질문하거나 키워드를 검색하면, 관련 약관 조항이 왼쪽에 형광펜으로 표시되고 여기에 쉬운
+              설명이 나옵니다.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+============================================================================================= */
+
+// ============================== 데모 버전 (현재 활성) ==============================
+
+import { useMemo, useState } from 'react'
+
+import AskBar, { type Mode } from '../features/highlighter/AskBar'
+import ExplainCard from '../features/highlighter/ExplainCard'
+import {
+  demoClauses,
+  demoPolicy,
+  highlightContext,
+  matchDemoAnswer,
+  searchDemoSentences,
+  type DemoAnswer,
+} from '../lib/highlighterDemo'
+import type { AskResponse, HighlightColor, Verdict } from '../types'
+
+const MARK_FILL: Record<HighlightColor, string> = {
+  yellow: 'rgba(250, 204, 21, 0.55)',
+  red: 'rgba(248, 113, 113, 0.55)',
+  green: 'rgba(74, 222, 128, 0.55)',
+}
+
+const VERDICT_COLOR: Record<Verdict, HighlightColor> = {
+  보장: 'green',
+  제외: 'red',
+  조건부: 'yellow',
+}
+
+type Match = { clauseNo: number; ids: string[]; color: HighlightColor }
+
+export default function HighlighterPage() {
+  const [loading, setLoading] = useState(false)
+  const [askAnswer, setAskAnswer] = useState<DemoAnswer | null>(null)
+  const [searchInfo, setSearchInfo] = useState<{ keyword: string; count: number } | null>(null)
+  const [matches, setMatches] = useState<Match[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [notFound, setNotFound] = useState('')
+
+  // 실제 파일을 파싱하지 않는 가짜 업로드. 시연용으로 "업로드 → 분석" 연출만 재현하고
+  // 파일명만 기억해 PDF 뷰어처럼 보이는 카드의 헤더에 표시한다.
+  const [uploading, setUploading] = useState(false)
+  const [uploadedName, setUploadedName] = useState<string | null>(null)
+
+  const resetResult = () => {
+    setAskAnswer(null)
+    setSearchInfo(null)
+    setMatches([])
+    setActiveIndex(0)
+    setNotFound('')
+  }
+
+  const handleFakeUpload = (file: File) => {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setNotFound('PDF 파일만 업로드할 수 있습니다.')
+      return
+    }
+    setUploading(true)
+    resetResult()
+    window.setTimeout(() => {
+      setUploadedName(file.name)
+      setUploading(false)
+    }, 700)
+  }
+
+  const handleSubmit = (mode: Mode, text: string) => {
+    setLoading(true)
+    resetResult()
+    // 실제 백엔드 호출 없이, 짧은 지연으로 "분석 중" 연출만 재현한다.
+    window.setTimeout(() => {
+      if (mode === 'ask') {
+        const answer = matchDemoAnswer(text)
+        if (!answer) {
+          setNotFound('데모에 준비된 질문이 아닙니다. 아래 예시 질문으로 시연해 주세요.')
+        } else {
+          setAskAnswer(answer)
+          setMatches([{ clauseNo: answer.clauseNo, ids: answer.highlightIds, color: VERDICT_COLOR[answer.verdict] }])
+        }
+      } else {
+        const found = searchDemoSentences(text)
+        const count = found.reduce((n, f) => n + f.ids.length, 0)
+        if (!count) {
+          setNotFound(`"${text}" 를 찾지 못했습니다. 아래 예시 키워드로 시연해 주세요.`)
+        } else {
+          setSearchInfo({ keyword: text, count })
+          setMatches(found.map((f) => ({ ...f, color: 'yellow' as HighlightColor })))
+        }
+      }
+      setLoading(false)
+    }, 450)
+  }
+
+  const active = matches[activeIndex]
+  const activeClause = useMemo(
+    () => demoClauses.find((c) => c.no === active?.clauseNo) ?? null,
+    [active],
+  )
+
+  const gotoNextMatch = () => setActiveIndex((i) => (i + 1) % matches.length)
+
+  const askResponseForCard: AskResponse | null = useMemo(() => {
+    if (!askAnswer) return null
+    return {
+      clause_no: askAnswer.clauseNo,
+      clause: activeClause ? { no: activeClause.no, title: activeClause.title, page: 0 } : null,
+      verdict: askAnswer.verdict,
+      explanation: askAnswer.explanation,
+      key_points: askAnswer.keyPoints,
+      personalized: askAnswer.personalized,
+      highlight_sentences: activeClause
+        ? activeClause.sentences.filter((s) => askAnswer.highlightIds.includes(s.id)).map((s) => s.text)
+        : [],
+      highlights: [],
+      pages: [],
+    }
+  }, [askAnswer, activeClause])
+
+  const pdfFileName = uploadedName ?? `${demoPolicy.name}_약관.pdf`
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold">
+          약관 맞춤 하이라이트 <span className="text-slate-400">(형광펜)</span>
+        </h2>
+        {matches.length > 1 && (
+          <button onClick={gotoNextMatch} className="text-sm text-brand hover:underline">
+            다음 형광펜 ›
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-lg border px-3 py-2 text-sm text-slate-700">{demoPolicy.name}</span>
+        <label className="cursor-pointer rounded-lg border border-brand px-3 py-2 text-sm font-medium text-brand hover:bg-blue-50">
+          {uploading ? '업로드 중…' : '약관 PDF 업로드'}
+          <input
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            disabled={uploading}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) handleFakeUpload(f)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-500">
+          데모 · {highlightContext}
+        </span>
+      </div>
+
+      <AskBar loading={loading} onSubmit={handleSubmit} />
+
+      {notFound && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">{notFound}</p>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[640px_1fr]">
+        {/* 좌: 약관 원문 (PDF 뷰어처럼 보이는 데모 카드) */}
+        <div className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-sm font-semibold text-slate-700">약관 원문 (하이라이트)</p>
+            {active && <span className="text-xs text-slate-400">형광펜 {active.ids.length}곳</span>}
+          </div>
+
+          {activeClause && (
+            <p className="mb-2 text-sm font-medium text-slate-800">
+              제{activeClause.no}조 {activeClause.title}
+            </p>
+          )}
+
+          <div className="max-h-[68vh] overflow-auto rounded-lg bg-slate-100 p-4">
+            <div className="mx-auto w-full max-w-[560px] rounded-sm border border-slate-300 bg-white shadow-md">
+              {/* PDF 뷰어 상단 바 (파일명 + 가짜 페이지 표시) */}
+              <div className="flex items-center justify-between rounded-t-sm border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-slate-400">
+                <span className="truncate">📄 {pdfFileName}</span>
+                <span className="tabular-nums">1 / 1</span>
+              </div>
+
+              <div className="p-6 font-serif text-sm leading-relaxed text-slate-700">
+                {!activeClause && (
+                  <p className="text-slate-400">질문하거나 키워드를 검색하면 관련 조항이 여기에 표시됩니다.</p>
+                )}
+                {activeClause && (
+                  <div className="space-y-2">
+                    {activeClause.sentences.map((s) =>
+                      active?.ids.includes(s.id) ? (
+                        <p key={s.id}>
+                          <mark
+                            className="rounded-[2px] px-0.5 py-px"
+                            style={{ backgroundColor: MARK_FILL[active.color] }}
+                          >
+                            {s.text}
+                          </mark>
+                        </p>
+                      ) : (
+                        <p key={s.id}>{s.text}</p>
+                      ),
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 가짜 페이지 네비게이션 (데모 문서는 1페이지 고정) */}
+          <div className="mt-2 flex items-center justify-center gap-4 text-sm text-slate-400">
+            <button disabled className="rounded px-2 py-1 opacity-40">
+              ‹
+            </button>
+            <span className="tabular-nums">1 / 1</span>
+            <button disabled className="rounded px-2 py-1 opacity-40">
+              ›
+            </button>
+          </div>
+        </div>
+
+        {/* 우: AI 요약 */}
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-slate-700">AI 요약 (내 상황 기준)</p>
+
+          {loading && (
+            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-400">
+              분석 중…
+            </p>
+          )}
+
+          {!loading && askResponseForCard && (
+            <ExplainCard result={askResponseForCard} onAskAnother={resetResult} />
+          )}
+
+          {!loading && searchInfo && (
+            <p className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4 text-sm text-slate-700">
+              “{searchInfo.keyword}” — {searchInfo.count}곳 발견, 형광펜 표시함.
+            </p>
+          )}
+
+          {!loading && !askResponseForCard && !searchInfo && (
             <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-400">
               질문하거나 키워드를 검색하면, 관련 약관 조항이 왼쪽에 형광펜으로 표시되고 여기에 쉬운
               설명이 나옵니다.
