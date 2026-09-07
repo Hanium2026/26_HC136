@@ -56,6 +56,8 @@ export default function DashboardPage() {
 function Sidebar() {
   return (
     <aside className="space-y-4">
+      <AddPolicyCard />
+
       <div className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
         <p className="text-xs text-slate-400">총 보험료</p>
         <p className="text-xl font-bold">₩{won(d.totalPremium)}</p>
@@ -88,6 +90,79 @@ function Sidebar() {
         <p className="mt-0.5 text-xs text-slate-500">{d.grade.note}</p>
       </div>
     </aside>
+  )
+}
+
+// ── 보험 추가 (MVP 시연용 — 입력값은 로컬 상태로만 보관) ──
+type AddedPolicy = { insurer: string; product: string; premium: string }
+
+function AddPolicyCard() {
+  const [insurer, setInsurer] = useState('')
+  const [product, setProduct] = useState('')
+  const [premium, setPremium] = useState('')
+  const [added, setAdded] = useState<AddedPolicy[]>([])
+
+  const canAdd = insurer.trim() !== '' && product.trim() !== ''
+
+  const handleAdd = () => {
+    if (!canAdd) return
+    setAdded((prev) => [...prev, { insurer: insurer.trim(), product: product.trim(), premium: premium.trim() }])
+    setInsurer('')
+    setProduct('')
+    setPremium('')
+  }
+
+  return (
+    <div className="rounded-2xl border border-dashed border-brand/40 bg-blue-50/40 p-4">
+      <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+        <span className="grid h-4 w-4 place-items-center rounded-full bg-brand text-[11px] leading-none text-white">
+          +
+        </span>
+        보험 추가
+      </p>
+
+      <div className="space-y-2">
+        <input
+          value={insurer}
+          onChange={(e) => setInsurer(e.target.value)}
+          placeholder="보험사명 (예: OO생명)"
+          className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <input
+          value={product}
+          onChange={(e) => setProduct(e.target.value)}
+          placeholder="상품명 (예: OO건강보험)"
+          className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <input
+          value={premium}
+          onChange={(e) => setPremium(e.target.value)}
+          placeholder="월 보험료 (원)"
+          inputMode="numeric"
+          className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <button
+          onClick={handleAdd}
+          disabled={!canAdd}
+          className="w-full rounded-lg bg-brand py-2 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          추가하기
+        </button>
+      </div>
+
+      {added.length > 0 && (
+        <ul className="mt-3 space-y-1.5 border-t pt-3 text-xs">
+          {added.map((p, i) => (
+            <li key={i} className="flex items-center justify-between text-slate-600">
+              <span>
+                <span className="font-medium text-slate-800">{p.insurer}</span> · {p.product}
+              </span>
+              {p.premium && <span className="tabular-nums text-slate-400">월 {won(Number(p.premium) || 0)}원</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
