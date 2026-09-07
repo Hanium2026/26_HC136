@@ -1,0 +1,18 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+backend/.env
+backend/app/data/cache/
+backend/app/data/policies/*.pdf
+
+# node
+node_modules/
+frontend/dist/
+*.local
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
