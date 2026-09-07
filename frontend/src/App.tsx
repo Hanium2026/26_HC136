@@ -18,9 +18,7 @@ export default function App() {
       <header className="sticky top-0 z-10 border-b border-slate-200/70 bg-white/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand-light text-lg">
-              💊
-            </span>
+            <img src="/logo-app.png" alt="보약" className="h-9 w-9 rounded-xl" />
             <div className="leading-tight">
               <p className="text-sm font-bold text-ink">보약</p>
               <p className="text-[11px] text-slate-400">내 보험 건강검진</p>

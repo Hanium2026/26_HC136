@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/logo-project.png" width="220" alt="보약 로고 — 내 보험, 한눈에. 보장도, 약관도 쉽게." />
+
 <img src="docs/images/cover.png" width="100%" alt="보약 — 보험 약관 해석 및 리스크 시뮬레이션 플랫폼" />
 
 <br/>
