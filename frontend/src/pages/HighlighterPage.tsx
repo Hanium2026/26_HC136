@@ -281,8 +281,10 @@ import { useMemo, useState } from 'react'
 import AskBar, { type Mode } from '../features/highlighter/AskBar'
 import ExplainCard from '../features/highlighter/ExplainCard'
 import {
+  TOTAL_PAGES,
   demoClauses,
   demoPolicy,
+  describeHighlightLocation,
   highlightContext,
   matchDemoAnswer,
   searchDemoSentences,
@@ -437,7 +439,12 @@ export default function HighlighterPage() {
         <div className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-semibold text-slate-700">약관 원문 (하이라이트)</p>
-            {active && <span className="text-xs text-slate-400">형광펜 {active.ids.length}곳</span>}
+            {active && (
+              <span className="text-xs text-slate-400">
+                형광펜 {active.ids.length}곳
+                {activeClause && ` · ${describeHighlightLocation(activeClause.no, active.ids)}`}
+              </span>
+            )}
           </div>
 
           {activeClause && (
@@ -448,10 +455,12 @@ export default function HighlighterPage() {
 
           <div className="max-h-[68vh] overflow-auto rounded-lg bg-slate-100 p-4">
             <div className="mx-auto w-full max-w-[560px] rounded-sm border border-slate-300 bg-white shadow-md">
-              {/* PDF 뷰어 상단 바 (파일명 + 가짜 페이지 표시) */}
+              {/* PDF 뷰어 상단 바 (파일명 + 페이지 표시) */}
               <div className="flex items-center justify-between rounded-t-sm border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-slate-400">
                 <span className="truncate">📄 {pdfFileName}</span>
-                <span className="tabular-nums">1 / 1</span>
+                <span className="tabular-nums">
+                  {activeClause ? activeClause.page : 1} / {TOTAL_PAGES}
+                </span>
               </div>
 
               <div className="p-6 font-serif text-sm leading-relaxed text-slate-700">
@@ -459,33 +468,40 @@ export default function HighlighterPage() {
                   <p className="text-slate-400">질문하거나 키워드를 검색하면 관련 조항이 여기에 표시됩니다.</p>
                 )}
                 {activeClause && (
-                  <div className="space-y-2">
-                    {activeClause.sentences.map((s) =>
-                      active?.ids.includes(s.id) ? (
-                        <p key={s.id}>
-                          <mark
-                            className="rounded-[2px] px-0.5 py-px"
-                            style={{ backgroundColor: MARK_FILL[active.color] }}
-                          >
-                            {s.text}
-                          </mark>
-                        </p>
-                      ) : (
-                        <p key={s.id}>{s.text}</p>
-                      ),
-                    )}
+                  <div className="space-y-1.5">
+                    {activeClause.sentences.map((s) => (
+                      <p key={s.id} className="flex gap-3">
+                        <span className="w-5 shrink-0 select-none text-right text-[11px] tabular-nums text-slate-300">
+                          {s.line}
+                        </span>
+                        <span>
+                          {active?.ids.includes(s.id) ? (
+                            <mark
+                              className="rounded-[2px] px-0.5 py-px"
+                              style={{ backgroundColor: MARK_FILL[active.color] }}
+                            >
+                              {s.text}
+                            </mark>
+                          ) : (
+                            s.text
+                          )}
+                        </span>
+                      </p>
+                    ))}
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* 가짜 페이지 네비게이션 (데모 문서는 1페이지 고정) */}
+          {/* 페이지 네비게이션 (조항이 실제 위치한 페이지 번호를 보여줌) */}
           <div className="mt-2 flex items-center justify-center gap-4 text-sm text-slate-400">
             <button disabled className="rounded px-2 py-1 opacity-40">
               ‹
             </button>
-            <span className="tabular-nums">1 / 1</span>
+            <span className="tabular-nums">
+              {activeClause ? activeClause.page : 1} / {TOTAL_PAGES}
+            </span>
             <button disabled className="rounded px-2 py-1 opacity-40">
               ›
             </button>
